@@ -6,11 +6,11 @@ A Compose Multiplatform swipeable card deck (Android + iOS).
 
 - group: `io.github.makzimi`
 - artifact: `swipingcards`
-- version: `0.1.0`
+- version: `0.3.0`
 
 ## Consuming from Maven Central
 
-Once published, add it to a Compose Multiplatform project:
+Add it to a Compose Multiplatform project:
 
     repositories {
         mavenCentral()
@@ -20,7 +20,7 @@ Once published, add it to a Compose Multiplatform project:
     kotlin {
         sourceSets {
             commonMain.dependencies {
-                implementation("io.github.makzimi:swipingcards:0.1.0")
+                implementation("io.github.makzimi:swipingcards:0.3.0")
             }
         }
     }

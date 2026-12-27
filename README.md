@@ -19,6 +19,9 @@ https://github.com/user-attachments/assets/5f20b261-ac51-4bd1-acd1-f8612707c9d6
 - **Haptic feedback** — vibrates on threshold and on swipe
 - **Fling support** — fast swipes commit too
 - **4-way swipe result** — every committed swipe reports its direction (Left / Right / Up / Down)
+- **Custom stack geometry** — set scale, rotation and offsets per stack position to build your own fan
+- **Your own card animations** — layer entrance effects on top of the deck's transforms with `cardLayer`
+- **Swipe on/off** — lock the deck with `isSwipeEnabled`, for example while an entrance animation plays
 
 ## Getting started
 
@@ -65,9 +68,10 @@ SwipingCards(
 }
 ```
 
-That's the whole API: give it your `cards`, a `key`, a size (via `modifier`), and a
+That's all you need to start: give it your `cards`, a `key`, a size (via `modifier`), and a
 composable to render one card. Everything else — the gestures, the stack, the
-animations — is handled for you.
+animations — is handled for you. When the defaults don't match your design, change the
+[stack geometry](#custom-stack-geometry) or add [your own animations](#custom-card-animations).
 
 ## How it works
 
@@ -107,7 +111,11 @@ each card fills the deck box.
 | `maxRotationY: Float` | `38f` | Degrees of 3D tilt at full drag. |
 | `swipeThresholdFraction: Float` | `0.20f` | Fraction of the deck width the drag must cross to commit. |
 | `onSwipe: (SwipeResult<T>) -> Unit` | `{}` | Called exactly once when a swipe commits. |
+| `isSwipeEnabled: Boolean` | `true` | Turns drag gestures on or off. Disabling mid-drag settles the card back without a swipe; clicks inside cards still work. |
+| `cardLayer: GraphicsLayerScope.(CardInfo) -> Unit` | `{}` | Draws on top of the deck's own per-card transforms. See [Custom card animations](#custom-card-animations). |
 | `cardContent: @Composable (T) -> Unit` | — | Renders a single card. |
+
+A second overload adds one required parameter, `cardGeometry: (Int) -> StackCardGeometry`.
 
 ### Custom stack geometry
 
@@ -154,6 +162,43 @@ bank-card sample demonstrates switching between the original and custom fan.
 | Default geometry | Custom geometry |
 | --- | --- |
 | <img src="samples/screenshots/bank-default.png" width="240" alt="Bank cards with the default stack geometry"> | <img src="samples/screenshots/bank-custom.png" width="240" alt="Bank cards with equally scaled rear cards, wider rotation and upward offsets"> |
+
+### Custom card animations
+
+`cardLayer` runs after the deck applies its own scale, rotation, alpha and translation, so
+you can animate cards without replacing the swipe behavior. This example fades and scales
+the deck in, and unlocks swiping when the entrance ends:
+
+```kotlin
+val entrance = remember { Animatable(0f) }
+LaunchedEffect(Unit) { entrance.animateTo(1f, tween(600)) }
+
+SwipingCards(
+    cards = items,
+    key = { it.id },
+    modifier = Modifier.width(280.dp).height(378.dp),
+    isSwipeEnabled = entrance.value == 1f,
+    cardLayer = { info ->
+        if (!info.isExiting) {
+            alpha *= entrance.value
+            scaleX *= 0.6f + 0.4f * entrance.value
+            scaleY *= 0.6f + 0.4f * entrance.value
+        }
+    },
+) { item ->
+    MyCard(item)
+}
+```
+
+`CardInfo` tells you which card is being drawn: its `key`, its current stack `position`
+(`0` is the front, `null` while the card is leaving the visible stack) and `isExiting`.
+
+Multiply the existing values rather than overwriting them, and keep swipes disabled while
+you change the front card's scale or rotation. The callback affects drawing only, not
+layout, stacking order or gesture math. More detail and a staggered front/back example are
+in [`swipingcards/README.md`](swipingcards/README.md#caller-owned-animation).
+
+### Swipe result
 
 Every committed swipe delivers a `SwipeResult<T>`:
 
